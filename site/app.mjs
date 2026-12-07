@@ -2,7 +2,9 @@
 // - 첫 화면: 생일(양력·음력) 넣기, 오늘의 도감, 다른 날짜로 가기
 // - 날짜 페이지: 탭, 정렬, 나이 표시, 내 생일이면 요약·동갑·그해 사건 강조, 공유
 // 생일은 이 브라우저의 localStorage에만 둔다. 주소나 서버로 보내지 않는다.
+// 그날의 날씨는 "그날의 날씨 보기"를 누른 뒤에만 Open-Meteo에 날짜(연·월·일)와 고른 관측소 좌표를 보낸다.
 import { toSolar, nextLunarBirthday, leapMonthOf } from "./lunar.mjs";
+import { archiveUrl, headline, parseArchive, skyOf, stationById, supports, temperatures } from "./weather.mjs";
 
 const STORE_KEY = "datebook.birthday";
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -251,10 +253,72 @@ function renderMine(month, day) {
             return copy;
         }));
     };
+    renderWeather(saved.solar);
     lift("twins", sameYear, "twin");
     // 원래 목록만 본다(위로 모아 둔 복사본은 빼고).
     lift("same-day-deaths", [...document.querySelectorAll("#deaths > ol.people > .person")].filter((li) => Number(li.dataset.died) === born), "twin");
     lift("my-year", [...document.querySelectorAll("#events > ol.events > .event")].filter((li) => Number(li.dataset.year) === born), "mine-year");
+}
+
+const WEATHER_KEY = "datebook.weather";
+
+function weatherPrefs() {
+    try { return { station: 108, auto: false, ...JSON.parse(localStorage.getItem(WEATHER_KEY) || "{}") }; } catch { return { station: 108, auto: false }; }
+}
+
+function saveWeatherPrefs(prefs) {
+    try { localStorage.setItem(WEATHER_KEY, JSON.stringify(prefs)); } catch { /* 저장 못 해도 이번에는 보인다 */ }
+}
+
+/** 내 생일 카드 아래 "그날의 날씨". 처음엔 버튼, 한 번 보면 이후 자동. */
+function renderWeather(solar) {
+    const card = document.getElementById("weather");
+    if (!card) return;
+    const body = document.getElementById("weather-body");
+    const select = document.getElementById("weather-station");
+    const prefs = weatherPrefs();
+    select.value = String(stationById(prefs.station).id);
+    card.hidden = false;
+
+    // <template> 안의 요소는 .content에서 찾아야 한다.
+    const iconOf = (name) => document.getElementById("weather-icons")?.content.querySelector(`[data-icon="${name}"]`)?.innerHTML ?? "";
+    const message = (text) => { body.innerHTML = `<p class="sub">${text}</p>`; };
+    const support = supports(solar, TODAY);
+    if (support === "future") { card.hidden = true; return; }
+
+    let request = 0;
+    const load = async () => {
+        const station = stationById(select.value);
+        if (support === "too-early") return message(`${solar.slice(0, 4)}년은 날씨 자료(1940년부터)보다 앞서서 볼 수 없어요.`);
+        const mine = ++request;
+        message("날씨 기록을 찾는 중…");
+        try {
+            const response = await fetch(archiveUrl(station, solar));
+            const day = parseArchive(await response.json(), solar);
+            if (mine !== request) return;
+            if (!day) return message(`그날 ${station.name} 날씨 기록이 아직 없어요.`);
+            body.innerHTML = `<div class="weather-day"><span class="weather-icon">${iconOf(skyOf(day.code).icon)}</span>
+              <div><p class="line">${headline(day)}</p><p class="sub">${temperatures(day)}</p></div></div>`;
+        } catch {
+            if (mine !== request) return;
+            body.innerHTML = `<p class="sub">날씨를 불러오지 못했어요. 인터넷 연결을 확인해주세요.</p>
+              <button class="btn ghost small" type="button" id="weather-retry">다시 시도</button>`;
+            document.getElementById("weather-retry").addEventListener("click", load);
+        }
+    };
+    const ask = () => {
+        body.innerHTML = `<p class="sub">그날 고른 지역의 날씨를 찾아볼 수 있어요. 누르면 날짜와 관측소 위치만 Open-Meteo에 보내요.</p>
+          <button class="btn small" type="button" id="weather-show">그날의 날씨 보기</button>`;
+        document.getElementById("weather-show").addEventListener("click", () => {
+            saveWeatherPrefs({ ...weatherPrefs(), auto: true });
+            load();
+        });
+    };
+    select.addEventListener("change", () => {
+        saveWeatherPrefs({ ...weatherPrefs(), station: Number(select.value) });
+        if (weatherPrefs().auto) load();
+    });
+    if (prefs.auto) load(); else ask();
 }
 
 if (document.body.dataset.page === "home") initHome();

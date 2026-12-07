@@ -142,6 +142,19 @@ footer a { color: var(--accent-ink); }
 .fortune { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 12px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--accent-ink); font-weight: 700; text-decoration: none; }
 .fortune:hover { border-color: var(--accent); }
 .fortune svg:last-child { margin-left: auto; }
+.weather { margin-top: 12px; }
+.weather-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.weather-head h2 { font-size: 18px; margin: 0; margin-right: auto; }
+.weather .station { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-ink); font-weight: 700; }
+.weather select { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; min-height: 40px; }
+.weather-body { margin-top: 8px; }
+.weather-body .sub { color: var(--muted); margin: 2px 0 8px; }
+.weather-day { display: flex; align-items: center; gap: 14px; }
+.weather-icon { color: var(--accent); display: inline-flex; }
+.weather-icon svg { width: 40px; height: 40px; }
+.weather-day .line { font-weight: 700; margin: 0; font-size: 18px; }
+.weather-credit { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .related { margin-block: 8px 40px; }
 .related h2 { display: flex; align-items: center; gap: 8px; font-size: 22px; margin-bottom: 12px; }
 .related h2 svg { color: var(--accent); }

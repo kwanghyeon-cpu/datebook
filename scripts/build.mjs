@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { wikiUrl, yearLabel } from "../lib/parse.mjs";
 import { allDates } from "./fetch.mjs";
+import { STATIONS } from "../lib/weather.mjs";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(web, "dist");
@@ -108,6 +109,21 @@ function fortuneLink() {
     return `<a class="fortune" id="fortune" href="${esc(app.href)}" rel="noopener" hidden>${icon("tabler-crystal-ball")}이 생일로 운세 보기 · ${esc(app.name)}${icon("tabler-chevron-right")}</a>`;
 }
 
+/** 그날의 날씨 카드 틀(내 생일이 이 날짜일 때 app.mjs가 채워 보여 준다). 아이콘은 <template>에 넣어 둔다. */
+function weatherCard() {
+    const skyIcons = ["tabler-sun", "tabler-cloud", "tabler-cloud-fog", "tabler-cloud-rain", "tabler-cloud-storm", "tabler-snowflake"];
+    return `<section class="card weather" id="weather" aria-labelledby="weather-title" hidden>
+  <div class="weather-head">
+    <h2 id="weather-title">그날의 날씨</h2>
+    <label class="station">${icon("tabler-map-pin")}<span class="visually-hidden">관측 지점</span>
+      <select id="weather-station">${STATIONS.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></label>
+  </div>
+  <div class="weather-body" id="weather-body" aria-live="polite"></div>
+  <p class="weather-credit">Weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · ERA5 재분석(Copernicus Climate Change Service). 관측소 근처 격자의 추정값이라 그날 기상청 기록과 조금 다를 수 있어요.</p>
+  <template id="weather-icons">${skyIcons.map((n) => `<span data-icon="${n}">${icon(n)}</span>`).join("")}</template>
+</section>`;
+}
+
 function appCta() {
     return `<aside class="card warm app-cta">
   <div class="appicon">${icon("mdi-calendar-star")}</div>
@@ -165,6 +181,7 @@ function dayPage(info, prev, next) {
   <h1>${label(month, day)}</h1>
   <p class="lede">이날 태어난 사람 ${info.births.length}명 · 떠난 사람 ${info.deaths.length}명 · 역사 ${info.events.length}가지 · 기념일 ${info.holidays.length}개</p>
   <div class="card warm mine" id="mine" hidden></div>
+  ${weatherCard()}
   ${fortuneLink()}
   <form class="card ask" id="ask" hidden>
     <label class="field" for="ask-year">${label(month, day)}에 태어났다면, 태어난 해
@@ -294,6 +311,7 @@ cpSync(join(web, "site/style.css"), join(dist, "assets/style.css"));
 cpSync(join(web, "site/app.mjs"), join(dist, "assets/app.mjs"));
 cpSync(join(web, "lib/lunar.mjs"), join(dist, "assets/lunar.mjs"));
 cpSync(join(web, "lib/lunar-data.mjs"), join(dist, "assets/lunar-data.mjs"));
+cpSync(join(web, "lib/weather.mjs"), join(dist, "assets/weather.mjs"));
 writeFileSync(join(dist, "assets/icon.svg"), readFileSync(join(web, "site/icons/mdi-calendar-star.svg"), "utf8").replace("currentColor", "#D2503C"));
 cpSync(join(web, "site/og.png"), join(dist, "assets/og.png")); // 스토어 그래픽 이미지(1024×500)와 같은 그림
 
