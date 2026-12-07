@@ -1,15 +1,15 @@
-/* 날짜도감 웹. 앱과 같은 색(코랄·크림)과 제목 글꼴(고운돋움). 밝은·어두운 모드 각각. */
+/* 날짜도감 웹. 흰 바탕·남색 글자·코랄 포인트(배색 시안 A)와 제목 글꼴(고운돋움). 밝은·어두운 모드 각각. */
 :root {
-  --bg: #FFF8F1; --surface: #FFFFFF; --soft-surface: #FCEFE6; --fg: #2A2220; --muted: #7A6C66; --line: #EADDD4;
-  --accent: #D2503C; --accent-ink: #B8402E; --on-accent: #FFF8F1; --gold: #FFEFC6; --gold-ink: #6B4A00;
+  --bg: #FFFFFF; --surface: #FFFFFF; --soft-surface: #F3F4F7; --fg: #1A1D29; --muted: #6B7080; --line: #E5E7EE;
+  --accent: #D93A44; --accent-ink: #C02E38; --on-accent: #FFFFFF; --gold: #FFF0EE; --gold-ink: #A8262F;
   --display: "Gowun Dodum", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --text: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1B1615; --surface: #241E1C; --soft-surface: #2E2523; --fg: #F3E9E4; --muted: #B5A69F; --line: #3E3431;
-    --accent: #FF8E78; --accent-ink: #FFB2A2; --on-accent: #2A1712; --gold: #463711; --gold-ink: #FFE3A3;
+    --bg: #111318; --surface: #1A1D24; --soft-surface: #232731; --fg: #ECEEF3; --muted: #9AA0AE; --line: #2C313C;
+    --accent: #FF7A72; --accent-ink: #FF9C95; --on-accent: #2A0C0E; --gold: #3A2124; --gold-ink: #FFC4BF;
     color-scheme: dark;
   }
 }

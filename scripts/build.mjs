@@ -45,7 +45,8 @@ ${canonical ? `<link rel="canonical" href="${canonical}">` : ""}
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 ${SITE_URL ? `<meta property="og:image" content="${SITE_URL}/assets/og.png">` : ""}
-<meta name="theme-color" content="#D2503C">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="${root}assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
