@@ -313,7 +313,7 @@ cpSync(join(web, "site/app.mjs"), join(dist, "assets/app.mjs"));
 cpSync(join(web, "lib/lunar.mjs"), join(dist, "assets/lunar.mjs"));
 cpSync(join(web, "lib/lunar-data.mjs"), join(dist, "assets/lunar-data.mjs"));
 cpSync(join(web, "lib/weather.mjs"), join(dist, "assets/weather.mjs"));
-writeFileSync(join(dist, "assets/icon.svg"), readFileSync(join(web, "site/icons/mdi-calendar-star.svg"), "utf8").replace("currentColor", "#D2503C"));
+writeFileSync(join(dist, "assets/icon.svg"), readFileSync(join(web, "site/icons/mdi-calendar-star.svg"), "utf8").replace("currentColor", "#D93A44"));
 cpSync(join(web, "site/og.png"), join(dist, "assets/og.png")); // 스토어 그래픽 이미지(1024×500)와 같은 그림
 
 const summary = {};

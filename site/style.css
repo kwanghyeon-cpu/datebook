@@ -121,7 +121,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.25; t
 .empty { color: var(--muted); }
 
 .app-cta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; margin-block: 40px; }
-.app-cta .appicon { width: 72px; height: 72px; border-radius: 18px; background: #D2503C; color: #FFF6E3; display: grid; place-items: center; }
+.app-cta .appicon { width: 72px; height: 72px; border-radius: 18px; background: #D93A44; color: #FFFFFF; display: grid; place-items: center; }
 .app-cta .appicon svg { width: 44px; height: 44px; }
 .app-cta h2 { font-size: 22px; }
 .app-cta p { margin: 4px 0 12px; color: var(--muted); }
