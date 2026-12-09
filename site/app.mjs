@@ -3,7 +3,8 @@
 // - 날짜 페이지: 탭, 정렬, 나이 표시, 내 생일이면 요약·동갑·그해 사건 강조, 공유
 // 생일은 이 브라우저의 localStorage에만 둔다. 주소나 서버로 보내지 않는다.
 // 그날의 날씨는 "그날의 날씨 보기"를 누른 뒤에만 Open-Meteo에 날짜(연·월·일)와 고른 관측소 좌표를 보낸다.
-import { toSolar, nextLunarBirthday, leapMonthOf } from "./lunar.mjs";
+import { toSolar, fromSolar, nextLunarBirthday, leapMonthOf } from "./lunar.mjs";
+import { moonOn, moonSvg, PHASE_NAMES } from "./moon.mjs";
 import { archiveUrl, headline, parseArchive, skyOf, stationById, supports, temperatures } from "./weather.mjs";
 
 const STORE_KEY = "datebook.birthday";
@@ -20,6 +21,7 @@ const ms = (iso) => Date.parse(iso + "T00:00:00Z");
 const daysBetween = (a, b) => Math.round((ms(b) - ms(a)) / 86400000);
 const weekday = (iso) => WEEKDAYS[new Date(ms(iso)).getUTCDay()];
 const longDate = (iso) => `${Number(iso.slice(0, 4))}년 ${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일 ${weekday(iso)}요일`;
+const lunarText = (l) => `${l.year}년 ${l.leap ? "윤" : ""}${l.month}월 ${l.day}일`;
 
 function validSolar(y, m, d) {
     const iso = `${String(y).padStart(4, "0")}-${pad(m)}-${pad(d)}`;
@@ -65,8 +67,26 @@ function initHome() {
         leapRow.hidden = !(isLunar() && leapMonthOf(y) && leapMonthOf(y) === m);
         if (leapRow.hidden) leap.checked = false;
     };
-    form.addEventListener("input", syncLeap);
-    form.addEventListener("change", syncLeap);
+    // 음력으로 넣으면 양력을, 양력으로 넣으면 음력을 바로 아래에 알려 준다.
+    const convert = document.getElementById("b-convert");
+    const syncConvert = () => {
+        const y = Number(year.value), m = Number(month.value), d = Number(day.value);
+        let text = "";
+        if (y >= 1900 && y <= 2100 && m && d) {
+            if (isLunar()) {
+                const solar = toSolar({ year: y, month: m, day: d, leap: leap.checked });
+                if (solar) text = `양력으로 ${longDate(solar)}이에요.`;
+            } else {
+                const solar = validSolar(y, m, d);
+                const lunar = solar && fromSolar(solar);
+                if (lunar) text = `음력으로는 ${lunarText(lunar)}이에요.`;
+            }
+        }
+        convert.textContent = text;
+        convert.hidden = !text;
+    };
+    form.addEventListener("input", () => { syncLeap(); syncConvert(); });
+    form.addEventListener("change", () => { syncLeap(); syncConvert(); });
 
     const saved = loadBirthday();
     if (saved) {
@@ -225,9 +245,11 @@ function renderMine(month, day) {
     const lived = daysBetween(saved.solar, TODAY) + 1;
     const births = document.querySelectorAll("#birth-list .person");
     const sameYear = [...births].filter((li) => Number(li.dataset.born) === born);
+    const solarLunar = saved.lunar ? null : fromSolar(saved.solar);
     const lunarLine = saved.lunar
-        ? `<p class="sub">음력 ${saved.lunar.year}년 ${saved.lunar.leap ? "윤" : ""}${saved.lunar.month}월 ${saved.lunar.day}일생${next ? ` · 다음 생일 양력 ${Number(next.slice(5, 7))}월 ${Number(next.slice(8, 10))}일` : ""}</p>`
-        : "";
+        ? `<p class="sub">음력 ${lunarText(saved.lunar)}생${next ? ` · 다음 생일 양력 ${Number(next.slice(5, 7))}월 ${Number(next.slice(8, 10))}일` : ""}</p>`
+        : solarLunar ? `<p class="sub">음력 ${lunarText(solarLunar)}</p>` : "";
+    const moon = moonOn(saved.solar);
     const dday = until === 0 ? "오늘이 생일이에요! 축하해요"
         : until == null ? "" : `${saved.lunar ? "음력 생일까지" : "다음 생일까지"} D-${until}`;
     mine.innerHTML = `
@@ -236,6 +258,7 @@ function renderMine(month, day) {
       <p class="line">${dday}</p>
       <p class="sub">태어난 지 ${lived.toLocaleString("ko-KR")}일째</p>
       <p class="line">같은 날 태어난 사람 ${births.length}명${sameYear.length ? ` · 같은 해 ${sameYear.length}명` : ""}</p>
+      <div class="moon">${moonSvg(moon)}<div><p class="line">그날의 달 · ${PHASE_NAMES[moon.phase]}</p><p class="sub">월령 ${moon.age.toFixed(1)}일 · 밝기 ${moon.percent}%</p></div></div>
       <div class="actions"><button class="btn ghost small" type="button" id="forget">이 브라우저에서 내 생일 지우기</button></div>`;
     document.getElementById("forget").addEventListener("click", () => {
         saveBirthday(null);

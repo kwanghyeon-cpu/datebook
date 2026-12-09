@@ -46,7 +46,7 @@ ${canonical ? `<link rel="canonical" href="${canonical}">` : ""}
 <meta property="og:description" content="${esc(description)}">
 ${SITE_URL ? `<meta property="og:image" content="${SITE_URL}/assets/og.png">` : ""}
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#101113" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="${root}assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -263,6 +263,7 @@ function indexPage(dates) {
       <label class="field" for="b-day">일<input id="b-day" name="day" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="15" autocomplete="bday-day" required></label>
     </div>
     <label class="check" id="leap-row" hidden><input type="checkbox" id="b-leap" name="leap"> 윤달</label>
+    <p class="hint" id="b-convert" aria-live="polite" hidden></p>
     <p class="error" id="b-error" hidden></p>
     <div><button class="btn" type="submit">같은 날 태어난 사람 보기</button></div>
     <p class="years">생일은 이 브라우저에만 저장되고 어디로도 보내지 않아요.</p>
@@ -313,7 +314,10 @@ cpSync(join(web, "site/app.mjs"), join(dist, "assets/app.mjs"));
 cpSync(join(web, "lib/lunar.mjs"), join(dist, "assets/lunar.mjs"));
 cpSync(join(web, "lib/lunar-data.mjs"), join(dist, "assets/lunar-data.mjs"));
 cpSync(join(web, "lib/weather.mjs"), join(dist, "assets/weather.mjs"));
-writeFileSync(join(dist, "assets/icon.svg"), readFileSync(join(web, "site/icons/mdi-calendar-star.svg"), "utf8").replace("currentColor", "#D93A44"));
+cpSync(join(web, "lib/moon.mjs"), join(dist, "assets/moon.mjs"));
+// 파비콘: 앱 아이콘처럼 그래파이트 둥근 사각형에 흰 별 달력(밝은·어두운 탭 모두에서 보이게).
+const starPath = readFileSync(join(web, "site/icons/mdi-calendar-star.svg"), "utf8").match(/<path[^>]*\/>/)[0].replace("currentColor", "#FFFFFF");
+writeFileSync(join(dist, "assets/icon.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#24262B"/><g transform="translate(3.6 3.6) scale(.7)">${starPath}</g></svg>`);
 cpSync(join(web, "site/og.png"), join(dist, "assets/og.png")); // 스토어 그래픽 이미지(1024×500)와 같은 그림
 
 const summary = {};

@@ -1,15 +1,15 @@
-/* 날짜도감 웹. 흰 바탕·남색 글자·코랄 포인트(배색 시안 A)와 제목 글꼴(고운돋움). 밝은·어두운 모드 각각. */
+/* 날짜도감 웹. 그래파이트 모노(흰 바탕, 거의 검은 회색 포인트, 같은 해 생일만 옅은 금색)와 제목 글꼴(고운돋움). 밝은·어두운 모드 각각. */
 :root {
-  --bg: #FFFFFF; --surface: #FFFFFF; --soft-surface: #F3F4F7; --fg: #1A1D29; --muted: #6B7080; --line: #E5E7EE;
-  --accent: #D93A44; --accent-ink: #C02E38; --on-accent: #FFFFFF; --gold: #FFF0EE; --gold-ink: #A8262F;
+  --bg: #FFFFFF; --surface: #FFFFFF; --soft-surface: #F2F2F3; --fg: #18191C; --muted: #6C6E74; --line: #E4E5E8;
+  --accent: #24262B; --accent-ink: #24262B; --on-accent: #FFFFFF; --gold: #FFF4D6; --gold-ink: #7A5700; --error: #B3261E;
   --display: "Gowun Dodum", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --text: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111318; --surface: #1A1D24; --soft-surface: #232731; --fg: #ECEEF3; --muted: #9AA0AE; --line: #2C313C;
-    --accent: #FF7A72; --accent-ink: #FF9C95; --on-accent: #2A0C0E; --gold: #3A2124; --gold-ink: #FFC4BF;
+    --bg: #101113; --surface: #1A1B1E; --soft-surface: #232529; --fg: #ECEDEF; --muted: #9C9EA4; --line: #2B2D31;
+    --accent: #E6E7EA; --accent-ink: #ECEDEF; --on-accent: #18191C; --gold: #3A3018; --gold-ink: #FFE1A0; --error: #F2B8B5;
     color-scheme: dark;
   }
 }
@@ -53,7 +53,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.25; t
 .field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .field input, .field select { font: 500 18px var(--text); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; min-width: 0; }
 .check { display: flex; align-items: center; gap: 8px; color: var(--muted); }
-.error { color: var(--accent-ink); font-weight: 700; margin: 0; }
+.error { color: var(--error); font-weight: 700; margin: 0; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-block: 16px; }
 @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
 .today-list { list-style: none; padding: 0; margin: 12px 0 16px; display: grid; gap: 6px; }
@@ -121,7 +121,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.25; t
 .empty { color: var(--muted); }
 
 .app-cta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; margin-block: 40px; }
-.app-cta .appicon { width: 72px; height: 72px; border-radius: 18px; background: #D93A44; color: #FFFFFF; display: grid; place-items: center; }
+.app-cta .appicon { width: 72px; height: 72px; border-radius: 18px; background: #24262B; color: #FFFFFF; display: grid; place-items: center; }
 .app-cta .appicon svg { width: 44px; height: 44px; }
 .app-cta h2 { font-size: 22px; }
 .app-cta p { margin: 4px 0 12px; color: var(--muted); }
@@ -165,3 +165,12 @@ footer a { color: var(--accent-ink); }
 .related-icon img { width: 100%; height: 100%; object-fit: cover; }
 .related b { display: block; }
 .related a span span { display: block; font-size: 14px; color: var(--muted); }
+
+/* 생일 입력의 양력↔음력 변환 안내, 내 생일 카드의 그날의 달 */
+.hint { color: var(--accent-ink); font-weight: 500; margin: 0; }
+.mine .moon { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.mine .moon .line, .mine .moon .sub { margin: 0; }
+.moon-icon { flex: none; }
+.moon-shade { fill: color-mix(in srgb, var(--fg) 18%, transparent); }
+.moon-lit { fill: #F6E7B0; }
+.moon-edge { stroke: color-mix(in srgb, var(--fg) 28%, transparent); stroke-width: 1; }
