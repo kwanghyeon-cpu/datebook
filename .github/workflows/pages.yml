@@ -1,7 +1,7 @@
 # 날짜도감 웹을 GitHub Pages에 올린다. 매주 월요일 새벽 3시(한국 시간)에 위키백과 자료를 새로 받아 다시 만든다.
 # 이 파일은 웹 저장소(web 폴더만 올린 공개 저장소)의 .github/workflows/에 둔다.
 # 저장소 설정 > Secrets and variables > Actions > Variables:
-#   SITE_URL      예: https://kwanghyeon-cpu.github.io/datebook  (canonical·sitemap에 쓴다)
+#   SITE_URL      예: https://khcompany.app/datebook  (canonical·sitemap에 쓴다)
 #   WIKI_CONTACT  위키미디어 User-Agent에 넣는 연락처(이메일)
 name: 날짜도감 웹
 

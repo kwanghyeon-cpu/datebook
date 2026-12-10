@@ -2,7 +2,7 @@
 //   index.html          첫 화면: 생일 넣기, 오늘의 도감, 366일 달력
 //   MM-DD/index.html    날짜 페이지 366개(검색 엔진이 읽을 수 있게 내용을 미리 다 넣는다)
 //   summary.json        날짜마다 유명한 3명(첫 화면 "오늘의 도감"이 쓴다)
-//   sitemap.xml         SITE_URL 환경 변수가 있을 때만(예: https://kwanghyeon-cpu.github.io/datebook)
+//   sitemap.xml         SITE_URL 환경 변수가 있을 때만(예: https://khcompany.app/datebook)
 // 사용법: node web/scripts/build.mjs  (--partial: 받은 날짜만으로 미리 보기. 빠진 날짜 링크는 깨진다)
 // 링크는 모두 상대 경로라 어느 주소에 올려도 된다.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -16,7 +16,7 @@ const web = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(web, "dist");
 const SITE_URL = (process.env.SITE_URL || "").replace(/\/$/, "");
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.khcompany.birthdaytwin";
-const PRIVACY_URL = "https://kwanghyeon-cpu.github.io/birthdaytwin-privacy/";
+const PRIVACY_URL = "https://khcompany.app/birthdaytwin-privacy/";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const key = (m, d) => `${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -73,14 +73,14 @@ ${body}
 }
 
 // ── 함께 쓰면 좋은 앱 ──
-// KH Company 앱끼리 서로 소개하는 목록(https://kwanghyeon-cpu.github.io/related-apps.json, 관리: 포트폴리오 저장소).
+// KH Company 앱끼리 서로 소개하는 목록(https://khcompany.app/related-apps.json, 관리: 포트폴리오 저장소).
 // 만들 때 한 번 받고, 받지 못하면 site/related-apps.json 사본을 쓴다. 웹에서는 설치 여부를 알 수 없어
 // Play에 공개된 앱은 Play 스토어로, 아니면 웹 주소로, 둘 다 없으면 뺀다.
 const SELF_ID = "birthdaytwin";
 async function loadRelated() {
     let json;
     try {
-        const res = await fetch("https://kwanghyeon-cpu.github.io/related-apps.json", { signal: AbortSignal.timeout(10000) });
+        const res = await fetch("https://khcompany.app/related-apps.json", { signal: AbortSignal.timeout(10000) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         json = await res.json();
     } catch (e) {
