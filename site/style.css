@@ -174,3 +174,11 @@ footer a { color: var(--accent-ink); }
 .moon-shade { fill: color-mix(in srgb, var(--fg) 18%, transparent); }
 .moon-lit { fill: #F6E7B0; }
 .moon-edge { stroke: color-mix(in srgb, var(--fg) 28%, transparent); stroke-width: 1; }
+
+/* 사진 저작자·라이선스(날짜 페이지의 태어난·떠난 사람 목록 아래) */
+.credits { margin: 20px 0 8px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
+.credits summary { cursor: pointer; display: flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 500; }
+.credits summary b { font-weight: 500; }
+.credits ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.credits li a { font-weight: 700; }
+.credits li span { color: var(--muted); }

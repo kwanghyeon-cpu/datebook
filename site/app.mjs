@@ -1,15 +1,66 @@
-// 날짜도감 웹: 브라우저에서 하는 일.
+// 날짜도감 웹: 브라우저에서 하는 일. 한국어판과 영어판(/en/, <html lang="en">)이 함께 쓴다.
 // - 첫 화면: 생일(양력·음력) 넣기, 오늘의 도감, 다른 날짜로 가기
 // - 날짜 페이지: 탭, 정렬, 나이 표시, 내 생일이면 요약·동갑·그해 사건 강조, 공유
 // 생일은 이 브라우저의 localStorage에만 둔다. 주소나 서버로 보내지 않는다.
 // 그날의 날씨는 "그날의 날씨 보기"를 누른 뒤에만 Open-Meteo에 날짜(연·월·일)와 고른 관측소 좌표를 보낸다.
 import { toSolar, fromSolar, nextLunarBirthday, leapMonthOf } from "./lunar.mjs";
-import { moonOn, moonSvg, PHASE_NAMES } from "./moon.mjs";
+import { moonOn, moonSvg, PHASE_NAMES, PHASE_NAMES_EN } from "./moon.mjs";
 import { archiveUrl, headline, parseArchive, skyOf, stationById, supports, temperatures } from "./weather.mjs";
 
 const STORE_KEY = "datebook.birthday";
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const pad = (n) => String(n).padStart(2, "0");
+const EN = document.documentElement.lang === "en";
+const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const monthDay = (m, d) => (EN ? `${MONTHS_EN[m - 1]} ${d}` : `${m}월 ${d}일`);
+
+/** 화면 문구. 문구를 고치면 두 판을 함께 고친다(scripts/build.mjs의 EDITIONS도). */
+const S = EN ? {
+    weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    longDate: (y, m, d, w) => `${w}, ${MONTHS_EN[m - 1]} ${d}, ${y}`,
+    yearRange: (thisYear) => `Enter a birth year from 1900 to ${thisYear}.`,
+    noSuchDate: "That date doesn't exist. Check the month and day.",
+    future: "That date hasn't happened yet.",
+    todayHeading: (m, d) => ` Born today · ${monthDay(m, d)}`,
+    bornIn: (y) => `b. ${y}`,
+    todayFailed: "Couldn't load today's birthdays.",
+    age: (a) => ` · age ${a}`,
+    askYear: "Enter a year from 1900 to this year.",
+    askNoDay: (y, m, d) => `${monthDay(m, d)} didn't exist in ${y}.`,
+    copied: "Link copied",
+    myBirthdayIs: (href, m, d) => `Your birthday is <a href="${href}">${monthDay(m, d)}</a>.`,
+    bornLine: (long) => `Born ${long}`,
+    bigAge: (a) => `Age ${a}`,
+    birthdayToday: "It's your birthday! Happy birthday",
+    untilNext: (days, lunar) => `Next birthday in ${days} ${days === 1 ? "day" : "days"}`,
+    lived: (n) => `Day ${n.toLocaleString("en-US")} since birth`,
+    sameDay: (n, same) => `${n} born on this day${same ? ` · ${same} the same year` : ""}`,
+    moonTitle: (phase) => `Moon that day · ${PHASE_NAMES_EN[phase]}`,
+    moonDetail: (age, pct) => `${age} days old · ${pct}% lit`,
+    forget: "Forget my birthday in this browser",
+} : {
+    weekdays: ["일", "월", "화", "수", "목", "금", "토"].map((w) => w + "요일"),
+    longDate: (y, m, d, w) => `${y}년 ${m}월 ${d}일 ${w}`,
+    yearRange: (thisYear) => `태어난 해는 1900년부터 ${thisYear}년 사이로 넣어 주세요.`,
+    noSuchDate: "없는 날짜예요. 월과 일을 확인해 주세요.",
+    future: "아직 오지 않은 날짜예요.",
+    todayHeading: (m, d) => ` 오늘의 도감 · ${monthDay(m, d)}`,
+    bornIn: (y) => `${y}년생`,
+    todayFailed: "오늘의 도감을 불러오지 못했어요.",
+    age: (a) => ` · 만 ${a}세`,
+    askYear: "1900년부터 올해까지의 해를 넣어 주세요.",
+    askNoDay: (y, m, d) => `${y}년에는 ${monthDay(m, d)}이 없어요.`,
+    copied: "주소를 복사했어요",
+    myBirthdayIs: (href, m, d) => `내 생일은 <a href="${href}">${monthDay(m, d)}</a>이에요.`,
+    bornLine: (long) => `${long}생`,
+    bigAge: (a) => `만 ${a}세`,
+    birthdayToday: "오늘이 생일이에요! 축하해요",
+    untilNext: (days, lunar) => `${lunar ? "음력 생일까지" : "다음 생일까지"} D-${days}`,
+    lived: (n) => `태어난 지 ${n.toLocaleString("ko-KR")}일째`,
+    sameDay: (n, same) => `같은 날 태어난 사람 ${n}명${same ? ` · 같은 해 ${same}명` : ""}`,
+    moonTitle: (phase) => `그날의 달 · ${PHASE_NAMES[phase]}`,
+    moonDetail: (age, pct) => `월령 ${age}일 · 밝기 ${pct}%`,
+    forget: "이 브라우저에서 내 생일 지우기",
+};
 const keyOf = (m, d) => `${pad(m)}-${pad(d)}`;
 
 function todayIso() {
@@ -19,8 +70,8 @@ function todayIso() {
 const TODAY = todayIso();
 const ms = (iso) => Date.parse(iso + "T00:00:00Z");
 const daysBetween = (a, b) => Math.round((ms(b) - ms(a)) / 86400000);
-const weekday = (iso) => WEEKDAYS[new Date(ms(iso)).getUTCDay()];
-const longDate = (iso) => `${Number(iso.slice(0, 4))}년 ${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일 ${weekday(iso)}요일`;
+const weekday = (iso) => S.weekdays[new Date(ms(iso)).getUTCDay()];
+const longDate = (iso) => S.longDate(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), Number(iso.slice(8, 10)), weekday(iso));
 const lunarText = (l) => `${l.year}년 ${l.leap ? "윤" : ""}${l.month}월 ${l.day}일`;
 
 function validSolar(y, m, d) {
@@ -61,8 +112,9 @@ function initHome() {
     const year = form.elements.year, month = form.elements.month, day = form.elements.day;
     const leapRow = document.getElementById("leap-row"), leap = document.getElementById("b-leap");
     const error = document.getElementById("b-error");
-    const isLunar = () => form.elements.calendar.value === "lunar";
+    const isLunar = () => form.elements.calendar?.value === "lunar";
     const syncLeap = () => {
+        if (!leapRow) return;
         const y = Number(year.value), m = Number(month.value);
         leapRow.hidden = !(isLunar() && leapMonthOf(y) && leapMonthOf(y) === m);
         if (leapRow.hidden) leap.checked = false;
@@ -70,6 +122,7 @@ function initHome() {
     // 음력으로 넣으면 양력을, 양력으로 넣으면 음력을 바로 아래에 알려 준다.
     const convert = document.getElementById("b-convert");
     const syncConvert = () => {
+        if (!convert) return;
         const y = Number(year.value), m = Number(month.value), d = Number(day.value);
         let text = "";
         if (y >= 1900 && y <= 2100 && m && d) {
@@ -90,11 +143,13 @@ function initHome() {
 
     const saved = loadBirthday();
     if (saved) {
-        const source = saved.lunar ?? { year: Number(saved.solar.slice(0, 4)), month: Number(saved.solar.slice(5, 7)), day: Number(saved.solar.slice(8, 10)) };
-        if (saved.lunar) form.querySelector('input[value="lunar"]').checked = true;
+        // 영어판에는 음력 칸이 없어 음력으로 저장한 생일도 양력으로 채운다.
+        const lunarRadio = form.querySelector('input[value="lunar"]');
+        const source = (lunarRadio && saved.lunar) || { year: Number(saved.solar.slice(0, 4)), month: Number(saved.solar.slice(5, 7)), day: Number(saved.solar.slice(8, 10)) };
+        if (lunarRadio && saved.lunar) lunarRadio.checked = true;
         year.value = source.year; month.value = source.month; day.value = source.day;
         syncLeap();
-        leap.checked = !!saved.lunar?.leap;
+        if (leap) leap.checked = !!saved.lunar?.leap;
     }
 
     form.addEventListener("submit", (event) => {
@@ -103,16 +158,16 @@ function initHome() {
         const thisYear = Number(TODAY.slice(0, 4));
         let solar = null, lunar = null;
         if (!(y >= 1900 && y <= thisYear)) {
-            error.textContent = `태어난 해는 1900년부터 ${thisYear}년 사이로 넣어 주세요.`;
+            error.textContent = S.yearRange(thisYear);
         } else if (isLunar()) {
             lunar = { year: y, month: m, day: d, leap: leap.checked };
             solar = toSolar(lunar);
             error.textContent = solar ? "" : "그해 음력에는 없는 날이에요. 윤달이나 날짜를 확인해 주세요.";
         } else {
             solar = validSolar(y, m, d);
-            error.textContent = solar ? "" : "없는 날짜예요. 월과 일을 확인해 주세요.";
+            error.textContent = solar ? "" : S.noSuchDate;
         }
-        if (solar && solar > TODAY) { error.textContent = "아직 오지 않은 날짜예요."; solar = null; }
+        if (solar && solar > TODAY) { error.textContent = S.future; solar = null; }
         error.hidden = !error.textContent;
         if (!solar) return;
         saveBirthday({ solar, lunar });
@@ -132,18 +187,18 @@ function initHome() {
     document.querySelector(`.days a[data-key="${todayKey}"]`)?.classList.add("today");
     const list = document.getElementById("today-list");
     const heading = document.querySelector("#today h2");
-    heading.lastChild.textContent = ` 오늘의 도감 · ${Number(todayKey.slice(0, 2))}월 ${Number(todayKey.slice(3))}일`;
+    heading.lastChild.textContent = S.todayHeading(Number(todayKey.slice(0, 2)), Number(todayKey.slice(3)));
     fetch("summary.json").then((r) => r.json()).then((summary) => {
         list.replaceChildren(...(summary[todayKey] ?? []).map(([name, desc, born]) => {
             const li = document.createElement("li");
             const b = document.createElement("b");
             b.textContent = name;
             const span = document.createElement("span");
-            span.textContent = ` ${[born ? `${born}년생` : "", desc].filter(Boolean).join(" · ")}`;
+            span.textContent = ` ${[born ? S.bornIn(born) : "", desc].filter(Boolean).join(" · ")}`;
             li.append(b, span);
             return li;
         }));
-    }).catch(() => { list.innerHTML = "<li><span>오늘의 도감을 불러오지 못했어요.</span></li>"; });
+    }).catch(() => { list.innerHTML = `<li><span>${S.todayFailed}</span></li>`; });
 }
 
 // ── 날짜 페이지 ──
@@ -187,7 +242,7 @@ function initDay() {
         const born = Number(li.dataset.born);
         if (!li.dataset.born || li.dataset.died || born <= 0) return;
         const age = ageOn(born, month, day);
-        if (age >= 0 && age <= 110) li.querySelector("[data-years]").textContent += ` · 만 ${age}세`;
+        if (age >= 0 && age <= 110) li.querySelector("[data-years]").textContent += S.age(age);
     });
 
     renderMine(month, day);
@@ -199,7 +254,7 @@ function initDay() {
         const solar = validSolar(y, month, day);
         const ok = y >= 1900 && solar && solar <= TODAY;
         error.hidden = ok;
-        error.textContent = ok ? "" : solar ? "1900년부터 올해까지의 해를 넣어 주세요." : `${y}년에는 ${month}월 ${day}일이 없어요.`;
+        error.textContent = ok ? "" : solar ? S.askYear : S.askNoDay(y, month, day);
         if (!ok) return;
         saveBirthday({ solar, lunar: null });
         renderMine(month, day);
@@ -212,7 +267,7 @@ function initDay() {
             if (navigator.share) await navigator.share({ title: document.title, url });
             else {
                 await navigator.clipboard.writeText(url);
-                share.lastChild.textContent = "주소를 복사했어요";
+                share.lastChild.textContent = S.copied;
             }
         } catch { /* 공유 창을 닫거나 복사가 막히면 아무것도 하지 않는다. */ }
     });
@@ -233,7 +288,7 @@ function renderMine(month, day) {
             const [m, d] = [Number(saved.solar.slice(5, 7)), Number(saved.solar.slice(8, 10))];
             const link = document.createElement("p");
             link.className = "years";
-            link.innerHTML = `내 생일은 <a href="../${keyOf(m, d)}/">${m}월 ${d}일</a>이에요.`;
+            link.innerHTML = S.myBirthdayIs(`../${keyOf(m, d)}/`, m, d);
             if (!ask.querySelector(".years")) ask.append(link);
         }
         return;
@@ -245,21 +300,21 @@ function renderMine(month, day) {
     const lived = daysBetween(saved.solar, TODAY) + 1;
     const births = document.querySelectorAll("#birth-list .person");
     const sameYear = [...births].filter((li) => Number(li.dataset.born) === born);
-    const solarLunar = saved.lunar ? null : fromSolar(saved.solar);
-    const lunarLine = saved.lunar
+    // 음력은 한국어판에만 보여 준다(앱과 같다).
+    const solarLunar = saved.lunar || EN ? null : fromSolar(saved.solar);
+    const lunarLine = saved.lunar && !EN
         ? `<p class="sub">음력 ${lunarText(saved.lunar)}생${next ? ` · 다음 생일 양력 ${Number(next.slice(5, 7))}월 ${Number(next.slice(8, 10))}일` : ""}</p>`
         : solarLunar ? `<p class="sub">음력 ${lunarText(solarLunar)}</p>` : "";
     const moon = moonOn(saved.solar);
-    const dday = until === 0 ? "오늘이 생일이에요! 축하해요"
-        : until == null ? "" : `${saved.lunar ? "음력 생일까지" : "다음 생일까지"} D-${until}`;
+    const dday = until === 0 ? S.birthdayToday : until == null ? "" : S.untilNext(until, !!saved.lunar);
     mine.innerHTML = `
-      <p class="sub">${longDate(saved.solar)}생</p>${lunarLine}
-      <p class="big">만 ${ageOn(born, month, day)}세</p>
+      <p class="sub">${S.bornLine(longDate(saved.solar))}</p>${lunarLine}
+      <p class="big">${S.bigAge(ageOn(born, month, day))}</p>
       <p class="line">${dday}</p>
-      <p class="sub">태어난 지 ${lived.toLocaleString("ko-KR")}일째</p>
-      <p class="line">같은 날 태어난 사람 ${births.length}명${sameYear.length ? ` · 같은 해 ${sameYear.length}명` : ""}</p>
-      <div class="moon">${moonSvg(moon)}<div><p class="line">그날의 달 · ${PHASE_NAMES[moon.phase]}</p><p class="sub">월령 ${moon.age.toFixed(1)}일 · 밝기 ${moon.percent}%</p></div></div>
-      <div class="actions"><button class="btn ghost small" type="button" id="forget">이 브라우저에서 내 생일 지우기</button></div>`;
+      <p class="sub">${S.lived(lived)}</p>
+      <p class="line">${S.sameDay(births.length, sameYear.length)}</p>
+      <div class="moon">${moonSvg(moon)}<div><p class="line">${S.moonTitle(moon.phase)}</p><p class="sub">${S.moonDetail(moon.age.toFixed(1), moon.percent)}</p></div></div>
+      <div class="actions"><button class="btn ghost small" type="button" id="forget">${S.forget}</button></div>`;
     document.getElementById("forget").addEventListener("click", () => {
         saveBirthday(null);
         location.reload();

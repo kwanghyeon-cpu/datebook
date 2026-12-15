@@ -127,3 +127,37 @@ test("문서 오타: 이름 앞뒤 |·[, 연도만 남은 줄, 외부 링크", (
     assert.equal(day.births[0].title, "문소리");
     assert.equal(day.births[1].description, "대한민국의 아나운서");
 });
+
+test("사진 저작자·라이선스(앱의 PhotoCreditsTest와 같은 예시)", async () => {
+    const { photoFileOf, photoPageUrl, parsePhotoCredits, plainHtml } = await import("../lib/parse.mjs");
+    assert.deepEqual(
+        photoFileOf("https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Andrew_jackson_head.jpg/160px-Andrew_jackson_head.jpg"),
+        { name: "Andrew jackson head.jpg", commons: true });
+    assert.deepEqual(
+        photoFileOf("https://upload.wikimedia.org/wikipedia/ko/a/ab/%EA%B0%80%EC%88%98_(2020).png"),
+        { name: "가수 (2020).png", commons: false });
+    assert.deepEqual(
+        photoFileOf("https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Andrew_Jackson_Daguerrotype.jpg/250px-Andrew_Jackson_Daguerrotype.jpg?utm_source=ko.wikipedia.org&utm_campaign=api"),
+        { name: "Andrew Jackson Daguerrotype.jpg", commons: true });
+    assert.equal(photoFileOf("https://example.com/a.jpg"), null);
+    assert.equal(photoPageUrl({ name: "A b.jpg", commons: true }), "https://commons.wikimedia.org/wiki/File:A_b.jpg");
+    assert.equal(photoPageUrl({ name: "A.png", commons: false }, "en"), "https://en.wikipedia.org/wiki/File:A.png");
+
+    const json = {
+        query: {
+            normalized: [{ from: "File:Andrew jackson head.jpg", to: "파일:Andrew jackson head.jpg" }, { from: "File:Gone.jpg", to: "파일:Gone.jpg" }],
+            pages: [
+                { ns: 6, title: "파일:Gone.jpg", missing: true, imagerepository: "" },
+                { ns: 6, title: "파일:Andrew jackson head.jpg", missing: true, known: true, imagerepository: "shared",
+                  imageinfo: [{ extmetadata: {
+                      Artist: { value: '<bdi><a href="x"><span title="미국 화가">Ralph Eleaser Whiteside Earl</span></a></bdi>' },
+                      LicenseShortName: { value: "Public domain" } } }] },
+            ],
+        },
+    };
+    const credits = parsePhotoCredits([{ name: "Andrew jackson head.jpg", commons: true }, { name: "Gone.jpg", commons: true }], json);
+    assert.deepEqual(Object.keys(credits), ["Andrew jackson head.jpg"]);
+    assert.equal(credits["Andrew jackson head.jpg"].artist, "Ralph Eleaser Whiteside Earl");
+    assert.equal(credits["Andrew jackson head.jpg"].license, "Public domain");
+    assert.equal(plainHtml('<a href="x">Tom</a> &amp; Jerry'), "Tom & Jerry");
+});

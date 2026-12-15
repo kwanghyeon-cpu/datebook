@@ -1,4 +1,5 @@
-# 날짜도감 웹을 GitHub Pages에 올린다. 매주 월요일 새벽 3시(한국 시간)에 위키백과 자료를 새로 받아 다시 만든다.
+# 날짜도감 웹을 GitHub Pages에 올린다. 매주 월요일 새벽 3시(한국 시간)에 위키백과 자료(한국어·영어)를 새로 받아 다시 만든다.
+# 날짜별 공유 그림(og/*.png)은 러너에 깔린 Chrome으로 찍는다(scripts/og.mjs). 못 찍으면 공용 그림을 쓴다.
 # 이 파일은 웹 저장소(web 폴더만 올린 공개 저장소)의 .github/workflows/에 둔다.
 # 저장소 설정 > Secrets and variables > Actions > Variables:
 #   SITE_URL      예: https://khcompany.app/datebook  (canonical·sitemap에 쓴다)
@@ -24,7 +25,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # 한국어 366일 + 영어 366일(영어 문서는 사람이 많아 사진·저작자 요청이 더 많다). 넉넉히 둔다.
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,11 +36,19 @@ jobs:
       # 지난주 자료를 먼저 깔아 둔다. 이번 주에 못 받은 날짜는 지난주 자료로 만든다.
       - uses: actions/cache@v4
         with:
-          path: data
-          key: wiki-data-${{ github.run_id }}
-          restore-keys: wiki-data-
+          path: |
+            data
+            data-en
+          key: wiki-data-v2-${{ github.run_id }}
+          restore-keys: |
+            wiki-data-v2-
+            wiki-data-
       - name: 위키백과 날짜 문서 받기
         run: node scripts/fetch.mjs || echo "일부 날짜를 받지 못했습니다(지난 자료로 만듭니다)."
+        env:
+          WIKI_CONTACT: ${{ vars.WIKI_CONTACT }}
+      - name: 영어 위키백과 날짜 문서 받기(영어판 /en/)
+        run: node scripts/fetch.mjs --lang=en || echo "영어판 일부 날짜를 받지 못했습니다(지난 자료로 만듭니다)."
         env:
           WIKI_CONTACT: ${{ vars.WIKI_CONTACT }}
       - name: 사이트 만들기
