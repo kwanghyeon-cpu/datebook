@@ -2,10 +2,12 @@
 // - 첫 화면: 생일(양력·음력) 넣기, 오늘의 도감, 다른 날짜로 가기
 // - 날짜 페이지: 탭, 정렬, 나이 표시, 내 생일이면 요약·동갑·그해 사건 강조, 공유
 // 생일은 이 브라우저의 localStorage에만 둔다. 주소나 서버로 보내지 않는다.
-// 그날의 날씨는 "그날의 날씨 보기"를 누른 뒤에만 Open-Meteo에 날짜(연·월·일)와 고른 관측소 좌표를 보낸다.
+// 그날의 날씨는 "그날의 날씨 보기"를 누른 뒤에만 찾는다. 먼저 khcompany.app의 해마다 파일(연도만 주소에 들어감)을 받고,
+// 그 파일에 없는 날만 Open-Meteo에 날짜(연·월·일)와 고른 관측소 좌표를 보낸다.
 import { toSolar, fromSolar, nextLunarBirthday, leapMonthOf } from "./lunar.mjs";
 import { moonOn, moonSvg, PHASE_NAMES, PHASE_NAMES_EN } from "./moon.mjs";
-import { archiveUrl, headline, parseArchive, skyOf, stationById, supports, temperatures } from "./weather.mjs";
+import { FRIENDS_KEY, MAX_FRIENDS, dayKey, daysUntil, makeFriend, parseFriends, sortFriends } from "./friends.mjs";
+import { archiveUrl, dayFromYearFile, headline, parseArchive, skyOfDay, splitYearFile, stationById, supports, temperatures, yearFileUrl } from "./weather.mjs";
 
 const STORE_KEY = "datebook.birthday";
 const pad = (n) => String(n).padStart(2, "0");
@@ -37,6 +39,12 @@ const S = EN ? {
     moonTitle: (phase) => `Moon that day · ${PHASE_NAMES_EN[phase]}`,
     moonDetail: (age, pct) => `${age} days old · ${pct}% lit`,
     forget: "Forget my birthday in this browser",
+    friendsEmpty: "No friends yet. Add a name and birthday below.",
+    friendDate: (m, d, y) => `${monthDay(m, d)}${y ? `, ${y}` : ""}`,
+    friendDday: (days) => (days === 0 ? "Birthday today!" : `in ${days} ${days === 1 ? "day" : "days"}`),
+    friendDelete: (name) => `Remove ${name}`,
+    friendConfirm: (name) => `Remove ${name}'s birthday from this browser?`,
+    friendErrors: { name: "Enter a name.", date: "That date doesn't exist. Check the month and day.", year: "Leave the year empty or enter one from 1900 to this year.", future: "That date hasn't happened yet.", full: "The list is full." },
 } : {
     weekdays: ["일", "월", "화", "수", "목", "금", "토"].map((w) => w + "요일"),
     longDate: (y, m, d, w) => `${y}년 ${m}월 ${d}일 ${w}`,
@@ -60,6 +68,12 @@ const S = EN ? {
     moonTitle: (phase) => `그날의 달 · ${PHASE_NAMES[phase]}`,
     moonDetail: (age, pct) => `월령 ${age}일 · 밝기 ${pct}%`,
     forget: "이 브라우저에서 내 생일 지우기",
+    friendsEmpty: "아직 모아 둔 친구가 없어요. 아래에 이름과 생일을 넣어 보세요.",
+    friendDate: (m, d, y) => `${monthDay(m, d)}${y ? ` · ${y}년생` : ""}`,
+    friendDday: (days) => (days === 0 ? "오늘 생일!" : `D-${days}`),
+    friendDelete: (name) => `${name} 지우기`,
+    friendConfirm: (name) => `${name}님 생일을 이 브라우저에서 지울까요?`,
+    friendErrors: { name: "이름을 넣어 주세요.", date: "없는 날짜예요. 월과 일을 확인해 주세요.", year: "태어난 해는 비워 두거나 1900년부터 올해 사이로 넣어 주세요.", future: "아직 오지 않은 날짜예요.", full: "더 넣을 수 없어요." },
 };
 const keyOf = (m, d) => `${pad(m)}-${pad(d)}`;
 
@@ -181,6 +195,8 @@ function initHome() {
         if (value) location.href = `${value.slice(5, 7)}-${value.slice(8, 10)}/`;
     });
 
+    initFriends();
+
     // 오늘의 도감
     const todayKey = TODAY.slice(5);
     document.getElementById("today-link").href = `${todayKey}/`;
@@ -199,6 +215,79 @@ function initHome() {
             return li;
         }));
     }).catch(() => { list.innerHTML = `<li><span>${S.todayFailed}</span></li>`; });
+}
+
+// ── 친구 생일 모음(첫 화면) ── 이 브라우저의 localStorage에만 둔다.
+function loadFriends() {
+    try { return parseFriends(localStorage.getItem(FRIENDS_KEY)); } catch { return []; }
+}
+
+function saveFriends(list) {
+    try { localStorage.setItem(FRIENDS_KEY, JSON.stringify(list)); } catch { /* 저장 못 해도 이번에는 보인다 */ }
+}
+
+function initFriends() {
+    const listEl = document.getElementById("friend-list");
+    const form = document.getElementById("friend-form");
+    if (!listEl || !form) return;
+    const error = document.getElementById("f-error");
+    const xIcon = document.getElementById("friend-x")?.innerHTML ?? "×";
+    let friends = loadFriends();
+
+    const render = () => {
+        if (!friends.length) {
+            const li = document.createElement("li");
+            li.className = "empty";
+            li.textContent = S.friendsEmpty;
+            listEl.replaceChildren(li);
+            return;
+        }
+        listEl.replaceChildren(...sortFriends(friends, TODAY).map((f) => {
+            const li = document.createElement("li");
+            const days = daysUntil(f.month, f.day, TODAY);
+            if (days === 0) li.classList.add("today");
+            // 이름은 textContent로만 넣는다(이용자가 넣은 글).
+            const link = document.createElement("a");
+            link.href = `${dayKey(f)}/`;
+            const b = document.createElement("b");
+            b.textContent = f.name;
+            const date = document.createElement("span");
+            date.textContent = S.friendDate(f.month, f.day, f.year);
+            link.append(b, date);
+            const dday = document.createElement("span");
+            dday.className = "dday";
+            dday.textContent = S.friendDday(days);
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "icon-btn";
+            remove.setAttribute("aria-label", S.friendDelete(f.name));
+            remove.innerHTML = xIcon;
+            remove.addEventListener("click", () => {
+                if (!confirm(S.friendConfirm(f.name))) return;
+                friends = friends.filter((x) => x.id !== f.id);
+                saveFriends(friends);
+                render();
+            });
+            li.append(link, dday, remove);
+            return li;
+        }));
+    };
+
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const e = form.elements;
+        const result = friends.length >= MAX_FRIENDS ? { error: "full" }
+            : makeFriend({ name: e.name.value, month: e.month.value, day: e.day.value, year: e.year.value }, TODAY);
+        error.textContent = result.error ? S.friendErrors[result.error] : "";
+        error.hidden = !result.error;
+        if (!result.friend) return;
+        friends = [...friends, result.friend];
+        saveFriends(friends);
+        form.reset();
+        render();
+        e.name.focus();
+    });
+    render();
 }
 
 // ── 날짜 페이지 ──
@@ -348,6 +437,30 @@ function saveWeatherPrefs(prefs) {
     try { localStorage.setItem(WEATHER_KEY, JSON.stringify(prefs)); } catch { /* 저장 못 해도 이번에는 보인다 */ }
 }
 
+/** 해마다 파일(연도별 한 번만 받는다). 없으면(404) null. */
+const yearFiles = new Map();
+function loadYearFile(year) {
+    if (!yearFiles.has(year)) {
+        yearFiles.set(year, fetch(yearFileUrl(year)).then(async (r) => {
+            if (r.status === 404) return null;
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return splitYearFile(await r.arrayBuffer());
+        }).catch((e) => { yearFiles.delete(year); throw e; }));
+    }
+    return yearFiles.get(year);
+}
+
+/** 해마다 파일 → (없으면) Open-Meteo. 기록이 없으면 null. */
+async function findWeather(station, iso, support) {
+    let parts = null;
+    try { parts = await loadYearFile(Number(iso.slice(0, 4))); } catch { /* 파일을 못 받으면 Open-Meteo로 */ }
+    const fromFile = parts ? dayFromYearFile(parts, station.id, iso) : undefined;
+    if (fromFile !== undefined) return fromFile;
+    if (support === "too-early") return { tooEarly: true };
+    const response = await fetch(archiveUrl(station, iso));
+    return parseArchive(await response.json(), iso);
+}
+
 /** 내 생일 카드 아래 "그날의 날씨". 처음엔 버튼, 한 번 보면 이후 자동. */
 function renderWeather(solar) {
     const card = document.getElementById("weather");
@@ -367,15 +480,14 @@ function renderWeather(solar) {
     let request = 0;
     const load = async () => {
         const station = stationById(select.value);
-        if (support === "too-early") return message(`${solar.slice(0, 4)}년은 날씨 자료(1940년부터)보다 앞서서 볼 수 없어요.`);
         const mine = ++request;
         message("날씨 기록을 찾는 중…");
         try {
-            const response = await fetch(archiveUrl(station, solar));
-            const day = parseArchive(await response.json(), solar);
+            const day = await findWeather(station, solar, support);
             if (mine !== request) return;
+            if (day?.tooEarly) return message(`${solar.slice(0, 4)}년은 날씨 자료(1940년부터)보다 앞서서 볼 수 없어요.`);
             if (!day) return message(`그날 ${station.name} 날씨 기록이 아직 없어요.`);
-            body.innerHTML = `<div class="weather-day"><span class="weather-icon">${iconOf(skyOf(day.code).icon)}</span>
+            body.innerHTML = `<div class="weather-day"><span class="weather-icon">${iconOf(skyOfDay(day).icon)}</span>
               <div><p class="line">${headline(day)}</p><p class="sub">${temperatures(day)}</p></div></div>`;
         } catch {
             if (mine !== request) return;
@@ -385,7 +497,7 @@ function renderWeather(solar) {
         }
     };
     const ask = () => {
-        body.innerHTML = `<p class="sub">그날 고른 지역의 날씨를 찾아볼 수 있어요. 누르면 날짜와 관측소 위치만 Open-Meteo에 보내요.</p>
+        body.innerHTML = `<p class="sub">그날 고른 지역의 날씨를 찾아볼 수 있어요. 누르면 그 해의 기상청 기록 파일을 받고, 파일에 없는 날만 Open-Meteo에 날짜와 관측소 위치를 보내요.</p>
           <button class="btn small" type="button" id="weather-show">그날의 날씨 보기</button>`;
         document.getElementById("weather-show").addEventListener("click", () => {
             saveWeatherPrefs({ ...weatherPrefs(), auto: true });

@@ -182,3 +182,23 @@ footer a { color: var(--accent-ink); }
 .credits ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .credits li a { font-weight: 700; }
 .credits li span { color: var(--muted); }
+
+/* 친구 생일 모음(첫 화면) */
+#friends { margin-block: 16px; }
+.friend-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 4px; }
+.friend-list li { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px dashed var(--line); }
+.friend-list li.empty { color: var(--muted); border: 0; }
+.friend-list li.today { background: var(--soft-surface); border-radius: 12px; }
+.friend-list a { flex: 1; min-width: 0; display: grid; text-decoration: none; color: inherit; }
+.friend-list a b { overflow-wrap: anywhere; }
+.friend-list a span { color: var(--muted); font-size: 14px; }
+.friend-list .dday { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.icon-btn { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 8px; border-radius: 999px; display: inline-flex; }
+.icon-btn:hover, .icon-btn:focus-visible { background: var(--soft-surface); color: var(--fg); }
+.icon-btn .icon { width: 18px; height: 18px; }
+.friend-fields { display: grid; grid-template-columns: 2fr 1fr 1fr 1.6fr; gap: 10px; }
+@media (max-width: 680px) { .friend-fields { grid-template-columns: 1fr 1fr; } .friend-fields .field:first-child { grid-column: 1 / -1; } }
+.friend-app { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; padding: 14px 16px; background: var(--soft-surface); border-radius: 16px; }
+.friend-app > div { flex: 1 1 220px; }
+.friend-app p { margin: 2px 0 0; }
+.friend-app-icon .icon { width: 28px; height: 28px; color: var(--accent); }

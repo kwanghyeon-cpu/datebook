@@ -63,6 +63,9 @@ const EDITIONS = {
             myBirthday: "내 생일 넣기", calendar: "달력", solar: "양력", lunar: "음력", year: "년", month: "월", day: "일", leap: "윤달",
             seeTwins: "같은 날 태어난 사람 보기", storedLocally: "생일은 이 브라우저에만 저장되고 어디로도 보내지 않아요.",
             todayTitle: "오늘의 도감", todayLoading: "오늘 태어난 사람을 불러오는 중…", todayOpen: "오늘 날짜 펼쳐 보기",
+            friendsTitle: "친구 생일 모음", friendsBody: "친구 생일을 모아 두면 다가오는 순으로 보여 드려요. 이 브라우저에만 저장되고 어디로도 보내지 않아요.",
+            friendName: "이름", friendYear: "태어난 해(선택)", friendAdd: "친구 생일 넣기",
+            friendsAppTitle: "알림은 앱에서", friendsAppBody: "웹은 알림을 보낼 수 없어요. 날짜도감 앱은 친구 생일 하루 전·당일 아침에 알려 드려요.", friendsAppButton: "Google Play에서 받기",
             otherTitle: "다른 날짜 찾아보기", otherBody: "결혼기념일, 첫 만남, 역사 속 그날까지.", dateLabel: "날짜", openDate: "그날 펼쳐 보기",
             allDays: "366일 모두 보기", monthLabel: (m) => `${m}월`,
             missingTitle: "찾는 날짜가 없어요 | 날짜도감", missingHeading: "찾는 날짜가 없어요", missingBody: "주소가 바뀌었을 수 있어요.", missingHome: "날짜도감 첫 화면으로",
@@ -105,6 +108,9 @@ const EDITIONS = {
             myBirthday: "Your birthday", calendar: "", solar: "", lunar: "", year: "Year", month: "Month", day: "Day", leap: "",
             seeTwins: "See who shares my birthday", storedLocally: "Your birthday stays in this browser and is never sent anywhere.",
             todayTitle: "Born today", todayLoading: "Loading today's birthdays…", todayOpen: "Open today",
+            friendsTitle: "Friends' birthdays", friendsBody: "Keep your friends' birthdays here, soonest first. They stay in this browser and are never sent anywhere.",
+            friendName: "Name", friendYear: "Birth year (optional)", friendAdd: "Add a birthday",
+            friendsAppTitle: "Reminders are in the app", friendsAppBody: "The website can't send reminders. The DateBook app reminds you the morning before and on each friend's birthday.", friendsAppButton: "Get it on Google Play",
             otherTitle: "Look up another date", otherBody: "Anniversaries, first dates, any day in history.", dateLabel: "Date", openDate: "Open that day",
             allDays: "All 366 days", monthLabel: (m) => MONTHS_EN[m - 1],
             missingTitle: "Date not found | DateBook", missingHeading: "We couldn't find that date", missingBody: "The address may have changed.", missingHome: "Back to DateBook",
@@ -237,7 +243,7 @@ function fortuneLink(ed) {
 
 /**
  * 그날의 날씨 카드 틀(내 생일이 이 날짜일 때 app.mjs가 채워 보여 준다). 한국어판만: 관측 지점이 한국 도시다.
- * 앱(한국어판)은 기상청 관측값을, 웹은 Open-Meteo 재분석 추정값을 보여 줘서 숫자가 조금 다를 수 있다. 카드에 밝혀 둔다.
+ * 앱과 같이 khcompany.app/weather-data의 기상청 관측값을 먼저 쓰고, 그 해 파일이 없으면 Open-Meteo 재분석 추정값을 쓴다. 카드에 둘 다 밝혀 둔다.
  */
 function weatherCard(ed) {
     if (ed.lang !== "ko") return "";
@@ -249,7 +255,7 @@ function weatherCard(ed) {
       <select id="weather-station">${STATIONS.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></label>
   </div>
   <div class="weather-body" id="weather-body" aria-live="polite"></div>
-  <p class="weather-credit">Weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · ERA5 재분석(Copernicus Climate Change Service). 관측소 근처 격자의 추정값이라, 기상청 관측 기록을 보여 주는 날짜도감 앱과 숫자가 조금 다를 수 있어요.</p>
+  <p class="weather-credit">자료: 기상청 지상관측(ASOS) 일자료(<a href="https://www.data.go.kr/data/15059093/openapi.do" rel="noopener">공공데이터포털</a>, 공공누리 제1유형). 기록 파일이 아직 없는 해는 Weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · ERA5 재분석(Copernicus Climate Change Service)의 관측소 근처 추정값이라 앱과 숫자가 조금 다를 수 있어요.</p>
   <template id="weather-icons">${skyIcons.map((n) => `<span data-icon="${n}">${icon(n)}</span>`).join("")}</template>
 </section>`;
 }
@@ -423,6 +429,32 @@ ${relatedBlock(ed)}
     });
 }
 
+/** 친구 생일 모음(첫 화면). 목록은 app.mjs가 localStorage(lib/friends.mjs)로 채운다. 알림은 앱으로 이어 준다. */
+function friendsCard(ed) {
+    const { t } = ed;
+    const num = (id, text, max, placeholder, required) =>
+        `<label class="field" for="f-${id}">${text}<input id="f-${id}" name="${id}" inputmode="numeric" pattern="[0-9]*" maxlength="${max}" placeholder="${placeholder}" autocomplete="off"${required ? " required" : ""}></label>`;
+    return `<section class="card" id="friends" aria-labelledby="friends-title">
+  <h2 id="friends-title">${icon("tabler-users")} ${t.friendsTitle}</h2>
+  <p class="years">${t.friendsBody}</p>
+  <ol class="friend-list" id="friend-list"></ol>
+  <form class="form" id="friend-form">
+    <div class="friend-fields">
+      <label class="field" for="f-name">${t.friendName}<input id="f-name" name="name" maxlength="20" autocomplete="off" required></label>
+      ${num("month", t.month, 2, "3", true)}${num("day", t.day, 2, "15", true)}${num("year", t.friendYear, 4, "1990", false)}
+    </div>
+    <p class="error" id="f-error" hidden></p>
+    <div><button class="btn ghost" type="submit">${icon("tabler-plus")}${t.friendAdd}</button></div>
+  </form>
+  <div class="friend-app">
+    <span class="friend-app-icon">${icon("tabler-bell")}</span>
+    <div><b>${t.friendsAppTitle}</b><p class="years">${t.friendsAppBody}</p></div>
+    <a class="btn small" href="${PLAY_URL}" rel="noopener">${icon("tabler-brand-google-play")}<span>${t.friendsAppButton}</span></a>
+  </div>
+  <template id="friend-x">${icon("tabler-x")}</template>
+</section>`;
+}
+
 function indexPage(ed, dates) {
     const { t, label } = ed;
     const months = Array.from({ length: 12 }, (_, i) => {
@@ -476,6 +508,8 @@ function indexPage(ed, dates) {
   </form>
 </div>
 
+${friendsCard(ed)}
+
 <h2 class="section-title">${icon("tabler-layout-grid")}${t.allDays}</h2>
 <div class="months">${months}</div>
 
@@ -524,6 +558,7 @@ cpSync(join(web, "lib/lunar.mjs"), join(dist, "assets/lunar.mjs"));
 cpSync(join(web, "lib/lunar-data.mjs"), join(dist, "assets/lunar-data.mjs"));
 cpSync(join(web, "lib/weather.mjs"), join(dist, "assets/weather.mjs"));
 cpSync(join(web, "lib/moon.mjs"), join(dist, "assets/moon.mjs"));
+cpSync(join(web, "lib/friends.mjs"), join(dist, "assets/friends.mjs"));
 // 파비콘: 앱 아이콘처럼 그래파이트 둥근 사각형에 흰 별 달력(밝은·어두운 탭 모두에서 보이게).
 const starD = readFileSync(join(web, "site/icons/mdi-calendar-star.svg"), "utf8").match(/<path[^>]*\sd="([^"]+)"/)[1];
 writeFileSync(join(dist, "assets/icon.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#24262B"/><g transform="translate(3.6 3.6) scale(.7)"><path fill="#FFFFFF" d="${starD}"/></g></svg>`);
